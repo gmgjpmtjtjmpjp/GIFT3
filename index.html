@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Coin Center — タップ対応デモ</title>
+<style>
+  :root{
+    --bg1:#fff; --bg2:#f7f9fb;
+    --pink:#ff2d6d; --blue:#2fb6ff; --muted:#6b7280;
+    --card:#fff; --radius:12px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,"Hiragino Kaku Gothic ProN","Meiryo",Arial;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:#111}
+  button{transition:transform .05s ease,filter .05s ease}
+  button:active{transform:scale(0.96);filter:brightness(0.9);}
+  .wrap{max-width:1100px;margin:28px auto;padding:20px;display:grid;grid-template-columns:1fr 380px;gap:20px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  .logo{font-weight:800;font-size:20px}
+  .subtitle{color:var(--muted);font-size:13px}
+  .card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:0 8px 30px rgba(16,24,40,0.06)}
+  .hero{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .big{font-size:18px;font-weight:800}
+  .btn{padding:10px 14px;border-radius:12px;border:none;cursor:pointer;font-weight:800;background:linear-gradient(90deg,var(--pink),#ff6e8e);color:#fff}
+  .btn.alt{background:linear-gradient(90deg,var(--blue),#7be0ff)}
+  .btn.ghost{background:transparent;border:1px solid rgba(0,0,0,0.06);color:var(--muted)}
+  .section{margin-top:14px}
+  .cards{display:flex;gap:12px;flex-wrap:wrap}
+  .storeCard{flex:1;min-width:170px;border-radius:12px;padding:12px;border:1px solid rgba(0,0,0,0.04);text-align:center;background:linear-gradient(180deg,#fff,#fbfdff)}
+  input[type="text"],input[type="number"]{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(0,0,0,0.06);font-size:14px}
+  .row{display:flex;gap:10px}
+  .col{flex:1}
+  .side{display:flex;flex-direction:column;gap:12px}
+  .balanceVal{font-weight:900;font-size:28px}
+  .small{font-size:13px;color:var(--muted)}
+  .history{max-height:360px;overflow:auto;padding-right:6px}
+  .item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;border:1px solid rgba(0,0,0,0.03);margin-bottom:8px;background:linear-gradient(180deg,#fff,#fbfdff)}
+  footer{grid-column:1/-1;margin-top:20px;text-align:center;color:var(--muted);font-size:13px}
+  .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+  .key{padding:16px;border-radius:10px;background:linear-gradient(180deg,#fff,#f6f9ff);border:1px solid rgba(0,0,0,0.04);font-weight:800;font-size:18px;cursor:pointer;text-align:center;user-select:none}
+  .key:active{transform:scale(0.94);background:#f0f0f0}
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.35);z-index:80}
+  .modal.open{display:flex}
+  .dialog{width:92%;max-width:420px;background:#fff;padding:18px;border-radius:12px;box-shadow:0 18px 60px rgba(2,6,23,0.35)}
+  .timerBig{font-size:36px;font-weight:900;color:var(--pink)}
+  @media(max-width:980px){.wrap{grid-template-columns:1fr;padding:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="hero">
+      <div>
+        <div class="big">Coin Center</div>
+        <div class="small">コイン購入とギフト送信（デモ）</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="goPurchase">💰 課金する</button>
+        <button class="btn alt" id="goGift">🎁 ギフトを送る</button>
+      </div>
+    </div>
+
+    <!-- 購入 -->
+    <div id="purchaseArea" class="section">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div class="small">現在の残高</div>
+          <div class="balanceVal" id="balMain">0</div>
+        </div>
+        <button class="btn ghost" id="resetBal">リセット</button>
+      </div>
+
+      <div class="section">
+        <div class="small">おすすめパック</div>
+        <div class="cards">
+          <div class="storeCard"><div>100 コイン</div><button class="btn addPack" data-add="100">購入</button></div>
+          <div class="storeCard"><div>500 コイン</div><button class="btn addPack" data-add="500">購入</button></div>
+          <div class="storeCard"><div>1000 コイン</div><button class="btn addPack" data-add="1000">購入</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ギフト -->
+    <div id="giftArea" class="section" style="display:none">
+      <div class="small">残高</div>
+      <div class="balanceVal" id="balGift">0</div>
+
+      <div style="margin-top:10px">
+        <label class="small">送る相手</label>
+        <input id="giftUser" type="text" placeholder="ユーザー名">
+      </div>
+
+      <div style="margin-top:10px">
+        <label class="small">金額</label>
+        <input id="amountDisplay" type="text" value="0" readonly style="font-weight:800;text-align:right">
+        <div class="keypad" id="keypad"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn" id="sendBtn">送信</button>
+          <button class="btn ghost" id="clearAmt">クリア</button>
+          <button class="btn ghost" id="backspace">←</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card side">
+    <div class="small">保有コイン</div>
+    <div class="balanceVal" id="balSide">0</div>
+    <div class="small">履歴</div>
+    <div class="history" id="historyList"></div>
+  </div>
+</div>
+
+<footer>スマホ・PCどちらでもタップ操作可能</footer>
+
+<div class="modal" id="timerModal">
+  <div class="dialog">
+    <div class="small">送信準備中...</div>
+    <div id="sendCountdown" class="timerBig">3.0s</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const balanceKey = 'demo_balance';
+  const historyKey = 'demo_history';
+  let balance = +localStorage.getItem(balanceKey) || 2000;
+  let history = JSON.parse(localStorage.getItem(historyKey) || '[]');
+
+  const updateBalance = () => {
+    ['#balMain','#balGift','#balSide'].forEach(sel => $(sel).textContent = balance.toLocaleString());
+  };
+  const renderHistory = () => {
+    $('#historyList').innerHTML = history.length
+      ? history.map(h=>`<div class="item"><div>${h.user}</div><div>${h.amount}</div></div>`).join('')
+      : '<div class="small">履歴なし</div>';
+  };
+  updateBalance(); renderHistory();
+
+  $('#goPurchase').onclick = ()=>{$('#purchaseArea').style.display='block';$('#giftArea').style.display='none';};
+  $('#goGift').onclick = ()=>{$('#purchaseArea').style.display='none';$('#giftArea').style.display='block';};
+
+  document.querySelectorAll('.addPack').forEach(b=>{
+    const add = ()=>{balance += +b.dataset.add; localStorage.setItem(balanceKey,balance); updateBalance();};
+    b.addEventListener('click',add); b.addEventListener('touchstart',add);
+  });
+  $('#resetBal').onclick = ()=>{balance=2000;localStorage.setItem(balanceKey,balance);updateBalance();};
+
+  // keypad setup
+  const keys = ['1','2','3','4','5','6','7','8','9','0','00','000'];
+  const kp = $('#keypad');
+  keys.forEach(k=>{
+    const el = document.createElement('div');
+    el.className='key'; el.textContent=k;
+    const press = ()=>appendAmount(k);
+    el.addEventListener('click',press); el.addEventListener('touchstart',press);
+    kp.appendChild(el);
+  });
+
+  const amtDisp = $('#amountDisplay');
+  function appendAmount(k){
+    let cur = +amtDisp.value.replace(/,/g,'');
+    if(k==='00')cur=Number(String(cur)+'00');
+    else if(k==='000')cur=Number(String(cur)+'000');
+    else cur=Number(String(cur)+k);
+    amtDisp.value = cur.toLocaleString();
+  }
+  $('#clearAmt').onclick = ()=>amtDisp.value='0';
+  $('#backspace').onclick = ()=>{
+    let s=amtDisp.value.replace(/,/g,'');
+    s=s.length<=1?'0':s.slice(0,-1);
+    amtDisp.value=Number(s).toLocaleString();
+  };
+
+  const modal=$('#timerModal'); const countdown=$('#sendCountdown');
+  function startSend(){
+    const user=$('#giftUser').value.trim();
+    const amt=+amtDisp.value.replace(/,/g,'');
+    if(!user||amt<=0||amt>balance)return alert('入力を確認');
+    modal.classList.add('open');
+    let t=3.0;
+    const timer=setInterval(()=>{
+      t-=0.1; countdown.textContent=t.toFixed(1)+'s';
+      if(t<=0){clearInterval(timer);modal.classList.remove('open');completeSend(user,amt);}
+    },100);
+  }
+  $('#sendBtn').addEventListener('click',startSend);
+  $('#sendBtn').addEventListener('touchstart',startSend);
+
+  function completeSend(user,amt){
+    balance-=amt; localStorage.setItem(balanceKey,balance);
+    history.unshift({user,amount:amt,time:Date.now()});
+    localStorage.setItem(historyKey,JSON.stringify(history));
+    updateBalance(); renderHistory();
+    amtDisp.value='0'; $('#giftUser').value='';
+    alert('🎉送信完了');
+  }
+})();
+</script>
+</body>
+</html>
